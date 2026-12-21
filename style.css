@@ -568,7 +568,7 @@ h2.section-title { -webkit-text-stroke: .035em currentColor; }
   .finder, #crate { width: 100%; margin-inline: 0; box-sizing: border-box; }
 }
 
-/* 手機的 Spotify：手機上它自己會縮成一張橫式小卡（約 177px 高），iframe 做太高下面會留一大塊空白 */
+/* 手機的 Spotify：高度剛好 352px 才會是直式版面（封面在上、曲目在下）；低於 352 它會自己縮成橫式小卡 */
 @media (max-width: 560px) {
-  #poster .player:not(.video) iframe { height: 200px; }
+  #poster .player:not(.video) iframe { height: 352px; }
 }
