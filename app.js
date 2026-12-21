@@ -85,6 +85,7 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const covers = new Map();   // 歌單網址 → 封面圖
 let shown = [];
 let cards = [];
+let glare = 0;
 let pos = 0;                // 目前捲到第幾張（可為小數）
 let target = 0;
 let openKey = null;         // 打開中的專輯
@@ -96,16 +97,22 @@ const keyOf = item => String(item.id ?? `${item.url ?? ''}|${item.title}|${item.
 const clamp = n => Math.max(0, Math.min(shown.length - 1, n));
 const openIndex = () => shown.findIndex(item => keyOf(item) === openKey);
 
-async function loadCover(item, face) {
+// 封面：Spotify 和 YouTube 都用官方的 oEmbed 取得縮圖（YouTube 是歌單第一首的畫面）
+function coverOf(item) {
   const link = item.url ? parseLink(item.url) : null;
-  if (link?.service !== 'Spotify') return;
+  if (!link) return Promise.resolve('');
   if (!covers.has(link.open)) {
-    covers.set(link.open, fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(link.open)}`)
+    const endpoint = link.service === 'Spotify' ? 'https://open.spotify.com/oembed' : 'https://www.youtube.com/oembed';
+    covers.set(link.open, fetch(`${endpoint}?url=${encodeURIComponent(link.open)}&format=json`)
       .then(res => (res.ok ? res.json() : null))
       .then(data => (data?.thumbnail_url?.startsWith('https://') ? data.thumbnail_url : ''))
       .catch(() => ''));
   }
-  const src = await covers.get(link.open);
+  return covers.get(link.open);
+}
+
+async function loadCover(item, face) {
+  const src = await coverOf(item);
   if (src) face.append(el('img', { src, alt: '', draggable: false }));
 }
 
@@ -167,8 +174,13 @@ function tick() {
   const diff = target - pos;
   const settled = reduceMotion.matches || Math.abs(diff) < 0.002;
   pos = settled ? target : pos + diff * 0.12;
+  // 塑膠膜的反光：滑動越快越亮，停下來就慢慢淡掉；亮帶位置跟著捲動位置走
+  glare += ((settled ? 0 : Math.min(1, Math.abs(diff) * 1.4)) - glare) * 0.18;
+  if (glare < 0.01) glare = 0;
+  stage.style.setProperty('--glare', glare.toFixed(3));
+  stage.style.setProperty('--shift', pos.toFixed(3));
   const moving = layout();
-  frame = moving || !settled ? requestAnimationFrame(tick) : 0;
+  frame = moving || !settled || glare > 0 ? requestAnimationFrame(tick) : 0;
 }
 const animate = () => { frame ||= requestAnimationFrame(tick); };
 
@@ -251,18 +263,6 @@ let posterKey = null;
 let posterState = '';
 
 const linkOf = item => (item.url ? parseLink(item.url) : null);
-
-function coverOf(item) {
-  const link = linkOf(item);
-  if (link?.service !== 'Spotify') return Promise.resolve('');
-  if (!covers.has(link.open)) {
-    covers.set(link.open, fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(link.open)}`)
-      .then(res => (res.ok ? res.json() : null))
-      .then(data => (data?.thumbnail_url?.startsWith('https://') ? data.thumbnail_url : ''))
-      .catch(() => ''));
-  }
-  return covers.get(link.open);
-}
 
 // 中文字寬約 1em，英數約 0.7em；用來讓長名稱不超出畫面
 const widthOf = text => [...text].reduce((sum, ch) => sum + (ch.charCodeAt(0) > 0x2e80 ? 1.05 : 0.75), 0.4);

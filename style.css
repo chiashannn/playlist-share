@@ -465,3 +465,43 @@ h2.section-title { -webkit-text-stroke: .035em currentColor; }
 #confirm button.danger { border-color: #fb0007; background: #fb0007; color: #fff; }
 #confirm button.danger:hover { background: #fff; color: #fb0007; }
 #confirm::backdrop { background: rgb(0 0 0 / .55); }
+
+/* 底部「很高興JAM到你」跑馬燈：字距拉開、速度放慢 */
+.hero > .marquee:not(.top) { letter-spacing: .12em; }
+.hero > .marquee:not(.top) > div { animation-duration: 48s; }
+
+/* 上方跑馬燈：文字份數變多後一圈變長，同步放慢（約每秒 47px） */
+.hero > .marquee.top > div { animation-duration: 70s; }
+
+/* ───── 專輯外面的收縮塑膠膜 ───── */
+.cover::before, .cover::after { content: ""; position: absolute; pointer-events: none; z-index: 3; }
+/* 皺褶與霧面反光：比封面大一圈，慢慢飄動，像膜被空氣輕輕推動 */
+.cover::after {
+  inset: -8%;
+  background:
+    radial-gradient(ellipse 38% 7% at 30% 22%, rgb(255 255 255 / .34), transparent 70%),
+    radial-gradient(ellipse 26% 5% at 72% 38%, rgb(255 255 255 / .26), transparent 70%),
+    radial-gradient(ellipse 44% 6% at 40% 64%, rgb(255 255 255 / .28), transparent 70%),
+    radial-gradient(ellipse 22% 4.5% at 78% 82%, rgb(255 255 255 / .22), transparent 70%),
+    linear-gradient(118deg, transparent 8%, rgb(255 255 255 / .14) 16%, transparent 24% 46%, rgb(255 255 255 / .12) 54%, transparent 62% 78%, rgb(255 255 255 / .12) 86%, transparent 94%),
+    linear-gradient(62deg, transparent 18%, rgb(0 0 0 / .08) 27%, transparent 36% 58%, rgb(255 255 255 / .1) 66%, transparent 75%),
+    linear-gradient(140deg, rgb(255 255 255 / .30), rgb(255 255 255 / 0) 34%, rgb(255 255 255 / .05) 58%, rgb(255 255 255 / .22));
+  mix-blend-mode: screen;
+  opacity: .45;
+  filter: blur(.6px);
+  animation: wrap-breathe 7s ease-in-out infinite alternate;
+}
+/* 滑動專輯時才出現的微微反光，位置會隨著捲動移動 */
+.cover::before {
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .5) 50%, transparent 65%);
+  background-size: 260% 100%;
+  background-position: calc(60% - var(--shift, 0) * 38%) 0;
+  mix-blend-mode: soft-light;
+  opacity: calc(var(--glare, 0) * .55);
+}
+@keyframes wrap-breathe {
+  from { transform: translate(-2.5%, -1.5%) rotate(-.6deg) scale(1.02); }
+  to   { transform: translate(2.5%, 2%) rotate(.8deg) scale(1.05); }
+}
+@media (prefers-reduced-motion: reduce) { .cover::before, .cover::after { animation: none; } }
