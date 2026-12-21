@@ -6,7 +6,7 @@
   <title>CoolJam</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@vp-tw/cjk-web-fonts-taipei-sans-tc@0.0.1/dist/index.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@1&display=swap">
-  <link rel="stylesheet" href="style.css?v=66">
+  <link rel="stylesheet" href="style.css?v=67">
 </head>
 <body>
   <header>
@@ -56,6 +56,16 @@
 
   <dialog id="poster" aria-label="歌單內容"></dialog>
 
+  <dialog id="confirm" aria-labelledby="confirm-text">
+    <form method="dialog">
+      <p id="confirm-text"></p>
+      <div class="actions">
+        <button value="cancel" type="submit">取消</button>
+        <button value="ok" type="submit" class="danger">刪除</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="dialog" aria-label="分享歌單">
     <form id="form" novalidate>
       <div class="pills">
@@ -88,7 +98,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=32"></script>
+  <script src="app.js?v=33"></script>
   <script src="sky.js?v=33"></script>
   <script src="cd.js?v=40"></script>
   <script src="grass.js?v=6"></script>

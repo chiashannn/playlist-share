@@ -315,7 +315,7 @@ function drawPoster() {
   const close = el('button', { type: 'button', className: 'close', textContent: '✕ 關閉' });
   close.onclick = () => poster.close();
   const links = el('div', { className: 'links' });
-  const player = el('div', { className: 'player' });
+  const player = el('div', { className: link && link.service !== 'Spotify' ? 'player video' : 'player' });
   if (link) {
     // 播放器一打開就固定顯示在中間
     player.append(el('iframe', { src: link.embed, title: item.title, allow: 'encrypted-media; fullscreen' }));
@@ -411,8 +411,19 @@ async function fetchItems() {
   render();
 }
 
+// 用網頁內的視窗確認，內建瀏覽器和手機不會被原生 confirm 擋掉
+function askDelete(title) {
+  const box = $('confirm');
+  $('confirm-text').textContent = `確定要刪除「${title}」嗎？刪除後無法復原。`;
+  return new Promise(resolve => {
+    box.addEventListener('close', () => resolve(box.returnValue === 'ok'), { once: true });
+    box.returnValue = 'cancel';
+    box.showModal();
+  });
+}
+
 async function removeItem(item) {
-  if (!confirm(`確定要刪除「${item.title}」嗎？`)) return;
+  if (!await askDelete(item.title)) return;
   const { error } = await db.from('playlists').delete().eq('id', item.id);
   if (error) return showStatus('刪除失敗，請稍後再試。');
   showStatus('');

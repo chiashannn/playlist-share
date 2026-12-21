@@ -450,3 +450,18 @@ h2.section-title { -webkit-text-stroke: .035em currentColor; }
   .count-icon { --s: 30px; }
   .count { font-size: 1rem; }
 }
+
+/* 歌單視窗一個畫面放得下：播放器高度扣掉其他區塊後的剩餘空間 */
+#poster .player iframe { height: clamp(240px, calc(100dvh - 440px), 560px); }
+#poster .player.video iframe { height: auto; aspect-ratio: 16 / 9; max-height: calc(100dvh - 440px); min-height: 220px; }
+
+/* 刪除確認視窗 */
+#confirm { width: min(380px, calc(100% - 32px)); padding: 24px; border: 2px solid #000; background: #fff; color: #000; text-align: center; }
+#confirm form { display: grid; gap: 18px; }
+#confirm p { margin: 0; font-size: 1.1rem; font-weight: 700; line-height: 1.5; }
+#confirm .actions { display: flex; justify-content: center; gap: 12px; }
+#confirm button { padding: 8px 24px; border: 2px solid #000; border-radius: 99px; background: #fff; color: #000; font-weight: 700; }
+#confirm button:hover { background: #000; color: #fff; }
+#confirm button.danger { border-color: #fb0007; background: #fb0007; color: #fff; }
+#confirm button.danger:hover { background: #fff; color: #fb0007; }
+#confirm::backdrop { background: rgb(0 0 0 / .55); }
