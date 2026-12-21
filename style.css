@@ -563,15 +563,7 @@ h2.section-title { -webkit-text-stroke: .035em currentColor; }
 #tag-bar button.more-tags { background: transparent; border: 2px dashed #fff; color: #fff; }
 #tag-bar button.more-tags:hover { background: #ffff00; border-color: #ffff00; color: #000; }
 
-/* 手機：搜尋框與草地框同寬；專輯架不裁切專輯，留足上下空間 */
+/* 手機：搜尋框與草地框同寬 */
 @media (max-width: 800px) {
   .finder, #crate { width: 100%; margin-inline: 0; box-sizing: border-box; }
-  #stage { overflow: visible; height: 700px; }
-  #crate { padding-block: 16px 40px; }
-}
-
-/* 手機：選中的專輯往上靠，下面疊著的專輯有更多空間；到底部時漸漸淡出，不會被草地框硬切 */
-@media (max-width: 800px) {
-  #stage button.album { top: 38%; }
-  #stage { -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 80%, transparent 99%); mask-image: linear-gradient(to bottom, #000 0, #000 80%, transparent 99%); }
 }

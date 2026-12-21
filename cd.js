@@ -54,9 +54,13 @@
     a.moveTo(232, 425); a.lineTo(262, 535);
     a.moveTo(224, 462); a.lineTo(276, 450);
     a.stroke();
-    a.font = `400 26px ${sans}`;
+    // 播放與暫停鍵（用圖形畫，不靠字型）
     a.fillStyle = '#56565a';
-    a.fillText('✳  ◎  △', 160, 558);
+    a.beginPath();                                   // ▶ 播放
+    a.moveTo(122, 538); a.lineTo(122, 568); a.lineTo(148, 553);
+    a.closePath(); a.fill();
+    a.fillRect(172, 538, 9, 30);                     // ❚❚ 暫停
+    a.fillRect(188, 538, 9, 30);
 
     // 右側
     a.save();
@@ -78,6 +82,19 @@
       a.translate(815, 683);          // 以塗鴉中心為軸
       a.rotate(-15 * Math.PI / 180);  // 往左轉 15 度
       a.drawImage(sketch, 130, 350, 1400, 1650, -193, -227, 386, 386 * 1650 / 1400);
+      // 狗狗臉上的星星塗成紅色：座標是原圖（2000px）上的位置，換算成盤面上的位置後用色彩增值上色，
+      // 黑色的線還是黑的，只有白底的部分變紅；故意塗得稍微偏一點，像麥克筆
+      const k = 386 / 1400;
+      a.translate(-193 - 130 * k, -227 - 350 * k);
+      a.scale(k, k);
+      a.fillStyle = 'rgba(250, 67, 3, .92)';
+      a.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const ang = -0.12 + (i * Math.PI) / 5 - Math.PI / 2, rad = (i % 2 ? 46 : 100) * (0.96 + ((i * 37) % 7) / 90);
+        a[i ? 'lineTo' : 'moveTo'](790 + 5 + Math.cos(ang) * rad, 965 + 4 + Math.sin(ang) * rad);
+      }
+      a.closePath();
+      a.fill();
       a.restore();
     }
 
@@ -85,14 +102,154 @@
     a.font = `700 24px ${sans}`;
     a.fillText('CoolJam', 500, 772);
     a.font = `400 19px ${sans}`;
-    a.fillText('drive · alone · blue · focus', 500, 806);
+    a.fillText('Nice to jam with you', 500, 806);
     a.fillText('2026 © All moods reserved', 500, 832);
     a.beginPath();
-    a.roundRect(432, 852, 136, 32, 16);
+    a.roundRect(462, 852, 76, 32, 16);
     a.fill();
     a.fillStyle = '#c6c3bd';
-    a.font = `400 17px ${sans}`;
-    a.fillText('pass it on', 500, 874);
+    a.font = `700 18px ${sans}`;
+    a.fillText('JAM!', 500, 874);
+
+    // 盤面上的手繪塗鴉：像用麥克筆在光碟上亂畫的那種——線條粗、歪、描兩遍，
+    // 顏色用斜斜的筆觸塗，邊緣不會塗滿；顏色只有黃 / 紅 / 白
+    const YEL = '#ffc400', RED = '#fa4303', WHT = '#ffffff';
+    let seed = 20261221;
+    const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const jit = (pts, j) => pts.map(([px, py]) => [px + (rnd() - 0.5) * j, py + (rnd() - 0.5) * j]);
+    const trace = (pts, closed, smooth) => {
+      a.beginPath();
+      if (!smooth) {
+        pts.forEach(([px, py], i) => a[i ? 'lineTo' : 'moveTo'](px, py));
+      } else {
+        const n = pts.length, mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+        const start = closed ? mid(pts[n - 1], pts[0]) : pts[0];
+        a.moveTo(start[0], start[1]);
+        for (let i = closed ? 0 : 1; i < (closed ? n : n - 1); i++) {
+          const m = mid(pts[i], pts[(i + 1) % n]);
+          a.quadraticCurveTo(pts[i][0], pts[i][1], m[0], m[1]);
+        }
+        if (!closed) a.lineTo(pts[n - 1][0], pts[n - 1][1]);
+      }
+      if (closed) a.closePath();
+    };
+    // 麥克筆線條：粗、描兩遍、收尾沒接準（第二遍會多畫出去一點）
+    const pen = (pts, color, w, closed, smooth) => {
+      a.save();
+      a.strokeStyle = color;
+      a.lineCap = 'round';
+      a.lineJoin = 'round';
+      a.globalAlpha = 0.92;
+      a.lineWidth = w;
+      trace(jit(pts, 3.5), closed, smooth);
+      a.stroke();
+      a.lineWidth = w * 0.7;
+      const again = closed ? [...pts, [pts[0][0] + 4, pts[0][1] - 3], [pts[1][0] + 3, pts[1][1] + 3]] : pts;
+      trace(jit(again, 4.5), false, smooth);
+      a.stroke();
+      a.restore();
+    };
+    // 斜斜的來回塗色，故意塗不滿
+    const scribble = (pts, color, smooth, gap = 8) => {
+      const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      a.save();
+      trace(jit(pts, 2), true, smooth);
+      a.clip();
+      a.strokeStyle = color;
+      a.lineWidth = 3.4;
+      a.lineCap = 'round';
+      a.globalAlpha = 0.85;
+      let flip = false;
+      a.beginPath();
+      for (let t = x0 - (y1 - y0); t < x1 + 6; t += gap * (0.7 + rnd() * 0.7)) {
+        const ax = t + (rnd() - 0.5) * 4, bx = t + (y1 - y0) * 0.7 + (rnd() - 0.5) * 4;
+        if (flip) { a.lineTo(bx, y1 + 2); a.lineTo(ax, y0 - 2); } else { a.lineTo(ax, y0 - 2); a.lineTo(bx, y1 + 2); }
+        flip = !flip;
+      }
+      a.stroke();
+      a.restore();
+    };
+    const draw = (pts, color, smooth = false) => {
+      if (color === WHT) {                     // 白色：實心白 + 紅邊
+        a.save();
+        a.translate(2, 2);
+        trace(jit(pts, 3), true, smooth);
+        a.fillStyle = '#fff';
+        a.fill();
+        a.restore();
+        pen(pts, RED, 4.6, true, smooth);
+      } else {
+        scribble(pts, color, smooth);
+        pen(pts, color, 5.6, true, smooth);
+      }
+    };
+    const radial = (x, y, n, fn) => Array.from({ length: n }, (_, i) => fn((i / n) * Math.PI * 2, i));
+    const star5 = (x, y, r, color, rot = 0) => draw(radial(x, y, 10, (t, i) => {
+      const ang = rot + t - Math.PI / 2 + (rnd() - 0.5) * 0.18, rad = (i % 2 ? r * 0.46 : r) * (0.8 + rnd() * 0.4);
+      return [x + Math.cos(ang) * rad, y + Math.sin(ang) * rad];
+    }), color);
+    const sparkle = (x, y, r, color) => draw(radial(x, y, 8, (t, i) => {
+      const ang = t - Math.PI / 2 + (rnd() - 0.5) * 0.15, rad = (i % 2 ? r * 0.3 : r) * (0.8 + rnd() * 0.4);
+      return [x + Math.cos(ang) * rad, y + Math.sin(ang) * rad];
+    }), color);
+    const heart = (x, y, r, color) => draw(radial(x, y, 16, t => {
+      const hx = 16 * Math.sin(t) ** 3, hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      return [x + (hx / 17) * r * (0.92 + rnd() * 0.16), y + (hy / 17) * r * (0.92 + rnd() * 0.16)];
+    }), color, true);
+    const flower = (x, y, r, color) => {
+      for (let i = 0; i < 5; i++) {              // 五片歪歪的花瓣
+        const t = (i / 5) * Math.PI * 2 + rnd() * 0.3;
+        const px = x + Math.cos(t) * r * 0.62, py = y + Math.sin(t) * r * 0.62;
+        draw(radial(px, py, 8, u => [px + Math.cos(u) * r * 0.42 * (0.85 + rnd() * 0.3), py + Math.sin(u) * r * 0.42 * (0.85 + rnd() * 0.3)]), color === WHT ? WHT : color, true);
+      }
+      draw(radial(x, y, 8, u => [x + Math.cos(u) * r * 0.26, y + Math.sin(u) * r * 0.26]), color === RED ? YEL : RED, true);
+    };
+    const bolt = (x, y, h, color) => draw([[x + h * 0.1, y - h * 0.5], [x - h * 0.3, y + h * 0.05], [x - h * 0.02, y + h * 0.05], [x - h * 0.16, y + h * 0.5], [x + h * 0.32, y - h * 0.1], [x + h * 0.04, y - h * 0.1]], color);
+    const smiley = (x, y, r, color) => {
+      const face = radial(x, y, 14, u => [x + Math.cos(u) * r * (0.9 + rnd() * 0.2), y + Math.sin(u) * r * (0.9 + rnd() * 0.2)]);
+      pen(face, color === WHT ? RED : color, 5.2, true, true);
+      pen([[x - r * 0.35, y - r * 0.2], [x - r * 0.33, y - r * 0.05]], color === WHT ? RED : color, 5, false, false);
+      pen([[x + r * 0.3, y - r * 0.2], [x + r * 0.32, y - r * 0.05]], color === WHT ? RED : color, 5, false, false);
+      pen([[x - r * 0.4, y + r * 0.25], [x, y + r * 0.55], [x + r * 0.4, y + r * 0.22]], color === WHT ? RED : color, 4.6, false, true);
+    };
+    const note = (x, y, h, color, rot = 0, double = false) => {
+      a.save();
+      a.translate(x, y);
+      a.rotate(rot);
+      const rx = h * 0.27, ry = h * 0.2, stem = h * 0.95;
+      const heads = double ? [[-h * 0.38, 0], [h * 0.38, -h * 0.1]] : [[0, 0]];
+      const ink = color === WHT ? RED : color;
+      heads.forEach(([hx, hy]) => {
+        const head = radial(hx, hy, 12, u => {
+          const ex = Math.cos(u) * rx * (0.88 + rnd() * 0.24), ey = Math.sin(u) * ry * (0.88 + rnd() * 0.24);
+          return [hx + ex * Math.cos(-0.4) - ey * Math.sin(-0.4), hy + ex * Math.sin(-0.4) + ey * Math.cos(-0.4)];
+        });
+        draw(head, color, true);
+        const sx = hx + rx * 0.85;
+        pen([[sx, hy - 2], [sx + (rnd() - 0.5) * 5, hy - stem * 0.5], [sx + (rnd() - 0.5) * 5, hy - stem]], ink, 5.4, false, true);
+      });
+      if (double) {
+        const sx1 = heads[0][0] + rx * 0.85, sx2 = heads[1][0] + rx * 0.85;
+        pen([[sx1 - 2, -stem], [sx2 + 2, -stem - h * 0.1]], ink, 9, false, false);
+      } else {
+        const sx = rx * 0.85, top = -stem;
+        pen([[sx, top], [sx + h * 0.3, top + h * 0.2], [sx + h * 0.34, top + h * 0.45]], ink, 5.4, false, true);
+      }
+      a.restore();
+    };
+    note(150, 340, 84, RED, -0.2, true);
+    star5(205, 640, 42, YEL, -0.2);
+    sparkle(335, 300, 30, WHT);
+    note(335, 655, 76, YEL, 0.15);
+    sparkle(860, 270, 34, YEL);
+    star5(262, 835, 32, RED, 0.3);
+    sparkle(345, 868, 25, WHT);
+    note(180, 770, 66, WHT, -0.1, true);
+    note(640, 880, 60, RED, 0.2);
+    heart(640, 305, 30, RED);
+    flower(300, 595, 28, YEL);
+    bolt(590, 915, 58, RED);
     return [albedo, foil];
   }
 
@@ -106,7 +263,7 @@
     logo.decode(),
     sketch.decode(),
     document.fonts.load('700 100px "Taipei Sans TC"', 'CoolJam'),
-    document.fonts.load('400 20px "Taipei Sans TC"', 'drive alone blue focus All moods reserved pass it on'),
+    document.fonts.load('400 20px "Taipei Sans TC"', 'Nice to jam with you All moods reserved JAM!'),
     document.fonts.load('italic 400 44px "DM Serif Display"', 'Mood Mix'),
   ]);
 
