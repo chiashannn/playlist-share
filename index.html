@@ -16,7 +16,17 @@
     <input id="search" type="search" placeholder="搜尋歌單名稱、分享者或 #標籤" aria-label="搜尋">
     <p id="status" role="status"></p>
     <nav id="tag-bar" aria-label="標籤篩選"></nav>
-    <section id="list"></section>
+    <section id="crate" aria-label="歌單 CD 架" hidden>
+      <div class="picker">
+        <div id="stage"></div>
+        <div class="stepper">
+          <button id="prev" type="button" aria-label="上一張">↑</button>
+          <span id="counter" aria-live="polite"></span>
+          <button id="next" type="button" aria-label="下一張">↓</button>
+        </div>
+      </div>
+      <div id="info"></div>
+    </section>
     <p id="empty" hidden>找不到符合的歌單。</p>
   </main>
 
