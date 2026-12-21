@@ -505,3 +505,57 @@ h2.section-title { -webkit-text-stroke: .035em currentColor; }
   to   { transform: translate(2.5%, 2%) rotate(.8deg) scale(1.05); }
 }
 @media (prefers-reduced-motion: reduce) { .cover::before, .cover::after { animation: none; } }
+
+/* ═════ RWD：大螢幕 / 平板 / 手機 / 小手機 ═════ */
+/* 大螢幕：內容不要無限拉寬 */
+@media (min-width: 1600px) {
+  main { max-width: 1480px; margin-inline: auto; }
+}
+
+/* 平板（直式與小筆電）：專輯架兩側的說明欄縮小，專輯放大一點 */
+@media (min-width: 801px) and (max-width: 1100px) {
+  #crate { grid-template-columns: 150px minmax(0, 1fr) 150px; }
+  #stage { --card: min(380px, 52vw); }
+}
+
+/* 觸控裝置：沒有滑鼠 hover，按鈕加大好點、音符特效只留給滑鼠 */
+@media (hover: none) {
+  button, .tag, a.open { min-height: 40px; }
+  .cursor-note { display: none; }
+}
+
+/* 手機 */
+@media (max-width: 560px) {
+  body > header { padding-inline: 12px; }
+  #open-form { white-space: nowrap; padding: 8px 14px; font-size: .92rem; }
+  .hero .lead { max-width: 17em; margin-inline: auto; text-wrap: balance; }
+  h2.section-title { font-size: clamp(1.6rem, 8.4vw, 2.2rem); }
+  .finder { margin-inline: 12px; }
+  footer { flex-direction: column; gap: 10px; text-align: center; }
+  #poster { width: calc(100% - 16px); max-height: calc(100dvh - 16px); }
+  #poster .player iframe { height: clamp(200px, calc(100dvh - 400px), 420px); }
+  #poster .links { gap: 8px; flex-wrap: wrap; }
+}
+
+/* 小手機（≤ 360px）：Logo 與分享按鈕縮小，避免擠成多行 */
+@media (max-width: 360px) {
+  :is(h1, footer) .logo { --lh: 36px; }
+  #open-form { padding: 6px 10px; font-size: .85rem; border-width: 2px; }
+  #stage { --card: min(250px, 72vw); }
+  #dialog { padding-inline: 14px; }
+}
+
+/* 橫放的手機：高度不夠，CD 縮小、視窗內容可捲動 */
+@media (max-height: 520px) and (orientation: landscape) {
+  .hero > #cd { width: min(300px, 60vh); }
+  #dialog, #poster { max-height: calc(100dvh - 12px); overflow-y: auto; }
+}
+
+/* 右下提示刪除後，下方跑馬燈仍貼底 */
+.hero > .marquee:not(.top) { margin-top: auto; }
+
+/* 英文副標放大 */
+.hero .lead { font-size: clamp(1.15rem, 3.6vw, 1.7rem); letter-spacing: .04em; }
+
+/* 英文副標往上靠近標題 */
+.hero .lead { margin-top: -10px; }
