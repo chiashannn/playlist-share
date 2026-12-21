@@ -79,19 +79,22 @@ function tagButton(tag) {
   return button;
 }
 
-// ───── CD 堆疊 ─────
+// ───── 專輯堆疊 ─────
 const stage = $('stage');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const covers = new Map();   // 歌單網址 → 封面圖
 let shown = [];
-let discs = [];
-let pos = 0;                // 目前捲到的位置（可為小數）
-let target = 0;             // 要停在第幾張
+let cards = [];
+let pos = 0;                // 目前捲到第幾張（可為小數）
+let target = 0;
+let openKey = null;         // 打開中的專輯
+let hover = -1;
 let frame = 0;
 let infoKey = '';
 
 const keyOf = item => String(item.id ?? `${item.url ?? ''}|${item.title}|${item.author}`);
 const clamp = n => Math.max(0, Math.min(shown.length - 1, n));
+const openIndex = () => shown.findIndex(item => keyOf(item) === openKey);
 
 async function loadCover(item, face) {
   const link = item.url ? parseLink(item.url) : null;
@@ -103,70 +106,115 @@ async function loadCover(item, face) {
       .catch(() => ''));
   }
   const src = await covers.get(link.open);
-  if (src) face.prepend(el('img', { src, alt: '', draggable: false }));
+  if (src) face.append(el('img', { src, alt: '', draggable: false }));
 }
 
-function makeDisc(item, index) {
-  const face = el('span', { className: 'face' }, el('span', { className: 'label', textContent: item.title }));
-  const disc = el('button', { type: 'button', className: 'cd' }, face);
-  disc.setAttribute('aria-label', `${item.title}，${item.author} 分享`);
-  disc.onclick = () => (index === Math.round(target) ? togglePlayer() : go(index));
-  loadCover(item, face);
-  return disc;
+function makeCard(item, index) {
+  const cover = el('span', { className: 'cover' },
+    el('span', { className: 'strip' },
+      el('b', { textContent: item.title }),
+      el('small', { textContent: [item.author, ...item.tags.slice(0, 2).map(tag => `#${tag}`)].join('　') })),
+    el('span', { className: 'big', textContent: item.note }));
+  const card = el('button', { type: 'button', className: `album style-${index % 4}` },
+    el('span', { className: 'disc' }), cover);
+  // 沒有封面圖的歌單，用名稱算出固定的顏色畫一張
+  const hue = [...item.title].reduce((sum, ch) => sum * 31 + ch.codePointAt(0), 7) % 360;
+  card.style.setProperty('--hue', 212 + (hue % 30));   // 限制在藍色系
+  card.setAttribute('aria-label', `${item.title}，${item.author} 分享`);
+  card.onclick = () => toggle(index);
+  card.onpointerenter = event => { if (event.pointerType === 'mouse') { hover = index; animate(); } };
+  card.onpointerleave = () => { if (hover === index) { hover = -1; animate(); } };
+  card.onfocus = () => { if (!openKey && card.matches(':focus-visible')) { target = index; animate(); } };
+  loadCover(item, cover);
+  return card;
 }
 
-function layout() {
-  const size = discs[0]?.offsetWidth ?? 0;
-  discs.forEach((disc, i) => {
+// 每張卡片往目標姿勢靠近，做出連續的動態
+function layout(instant) {
+  const open = openIndex();
+  const width = cards[0]?.offsetWidth ?? 0;
+  const gap = width * 0.17;
+  let moving = false;
+  cards.forEach((card, i) => {
     const d = i - pos;
-    const near = Math.min(Math.abs(d), 1);          // 0 = 選中，1 = 旁邊
-    const far = Math.max(Math.abs(d) - 1, 0);
-    const y = Math.sign(d) * (near * size * 0.66 + far * size * 0.13);
-    disc.style.transform = `translate(-50%, -50%) translateY(${y}px) perspective(900px) rotateX(${near * 66}deg) scale(${1 - near * 0.16})`;
-    disc.style.zIndex = String(1000 - Math.round(Math.abs(d) * 10));
-    disc.style.opacity = String(Math.max(0, 1 - Math.max(far - 2, 0) / 2));
-    disc.style.pointerEvents = far > 3 ? 'none' : '';
+    const isOpen = i === open;
+    const goal = isOpen
+      ? { y: width * 0.14, tilt: 0, scale: 1, alpha: 1 }
+      : {
+          // 中間那張完整露出；它下面的整疊往下讓開
+          y: d * gap + Math.max(0, Math.min(d, 1)) * (width - gap)
+             - (i === hover && open < 0 ? gap * 0.45 : 0)
+             + (open >= 0 ? Math.sign(i - open) * width * 0.5 : 0),
+          tilt: -36 * Math.min(Math.abs(d), 1),   // 中間是正的方形，其他往前傾
+          scale: Math.max(0.6, 1 + Math.min(d, 0) * 0.05),
+          alpha: open >= 0 ? 0.25 : Math.max(0, Math.min(1, (6 - Math.abs(d)) / 1.5)),
+        };
+    const now = card.pose ??= { ...goal, y: goal.y + 180 + i * 30, alpha: 0 };   // 進場
+    for (const prop in goal) {
+      const diff = goal[prop] - now[prop];
+      if (instant || reduceMotion.matches || Math.abs(diff) < 0.002) now[prop] = goal[prop];
+      else { now[prop] += diff * 0.16; moving = true; }
+    }
+    card.style.transform = `translate(-50%, -50%) translateY(${now.y}px) perspective(900px) rotateX(${now.tilt}deg) scale(${now.scale})`;
+    card.style.opacity = String(now.alpha);
+    card.style.zIndex = String(isOpen ? 1000 : i + 1);   // 下面的蓋在上面的前方
+    card.style.pointerEvents = now.alpha < 0.2 ? 'none' : '';
   });
+  return moving;
 }
 
 function tick() {
-  const gap = target - pos;
-  pos = reduceMotion.matches || Math.abs(gap) < 0.002 ? target : pos + gap * 0.14;
-  layout();
-  frame = pos === target ? 0 : requestAnimationFrame(tick);
+  const diff = target - pos;
+  const settled = reduceMotion.matches || Math.abs(diff) < 0.002;
+  pos = settled ? target : pos + diff * 0.12;
+  const moving = layout();
+  frame = moving || !settled ? requestAnimationFrame(tick) : 0;
 }
 const animate = () => { frame ||= requestAnimationFrame(tick); };
 
-function go(index) {
-  target = clamp(index);
+function move(amount) {
+  openKey = null;
+  target = clamp(target + amount);
   select();
   animate();
 }
 
-function togglePlayer() {
-  $('info').querySelector('.play')?.click();
+// 停下來後對齊到整張，中間才會是正的方形
+let snapTimer = 0;
+function snap(delay = 180) {
+  clearTimeout(snapTimer);
+  snapTimer = setTimeout(() => { if (!openKey) move(Math.round(target) - target); }, delay);
 }
 
-// 右邊（手機在下面）的歌單資訊，換片時才重畫，避免播放器被重置
+function toggle(index) {
+  target = clamp(index);
+  hover = -1;
+  animate();
+  openPoster(shown[index]);
+}
+
+// 右邊（手機在下面）的資訊，換專輯時才重畫，避免播放器被重置
 function select() {
-  const index = Math.round(target);
+  const index = openIndex();
   const item = shown[index];
-  discs.forEach((disc, i) => {
-    disc.classList.toggle('active', i === index);
-    disc.tabIndex = i === index ? 0 : -1;
-    if (i !== index) disc.classList.remove('playing');
+  cards.forEach((card, i) => {
+    card.classList.toggle('open', i === index);
+    card.setAttribute('aria-expanded', String(i === index));
+    if (i !== index) card.classList.remove('playing');
   });
-  $('counter').textContent = item ? `${index + 1} / ${shown.length}` : '';
-  $('prev').disabled = index <= 0;
-  $('next').disabled = index >= shown.length - 1;
+  $('filter-name').textContent = activeTag ? `#${activeTag}` : '全部';
+  $('counter').textContent = shown.length;
 
   const owned = Boolean(item && user && item.user_id === user.id);
   const key = item ? `${keyOf(item)}|${owned}|${activeTag}` : '';
   if (key === infoKey) return;
   infoKey = key;
   $('info').replaceChildren();
-  discs[index]?.classList.remove('playing');
-  if (!item) return;
+  cards[index]?.classList.remove('playing');
+  if (!item) {
+    $('info').append(el('p', { className: 'meta', textContent: '滾動瀏覽，點一張打開。' }));
+    return;
+  }
 
   const link = item.url ? parseLink(item.url) : null;
   $('info').append(
@@ -175,25 +223,118 @@ function select() {
   );
   if (item.note) $('info').append(el('p', { textContent: item.note }));
   $('info').append(el('div', { className: 'tags' }, ...item.tags.map(tagButton)));
+  const close = el('button', { type: 'button', textContent: '放回去' });
+  close.onclick = () => toggle(index);
+  const links = el('div', { className: 'links' }, close);
+  $('info').append(links);
   if (!link) return;
 
-  const play = el('button', { type: 'button', className: 'play solid', textContent: '▶ 試聽' });
+  const play = el('button', { type: 'button', className: 'solid', textContent: '▶ 試聽' });
   play.onclick = () => {
-    const open = $('info').querySelector('iframe');
-    if (open) open.remove();
+    const player = $('info').querySelector('iframe');
+    if (player) player.remove();
     else $('info').append(el('iframe', { src: link.embed, title: item.title, allow: 'encrypted-media; fullscreen' }));
-    play.textContent = open ? '▶ 試聽' : '收合';
-    discs[index].classList.toggle('playing', !open);
+    play.textContent = player ? '▶ 試聽' : '收合';
+    cards[index].classList.toggle('playing', !player);
   };
-  const links = el('div', { className: 'links' }, play,
-    el('a', { href: link.open, target: '_blank', rel: 'noopener', textContent: `在 ${link.service} 開啟 ↗` }));
+  links.prepend(play);
+  links.append(el('a', { href: link.open, target: '_blank', rel: 'noopener', textContent: `在 ${link.service} 開啟 ↗` }));
   if (owned) {
     const remove = el('button', { type: 'button', textContent: '刪除' });
     remove.onclick = () => removeItem(item);
     links.append(remove);
   }
-  $('info').append(links);
 }
+
+const poster = $('poster');
+let posterKey = null;
+let posterState = '';
+
+const linkOf = item => (item.url ? parseLink(item.url) : null);
+
+function coverOf(item) {
+  const link = linkOf(item);
+  if (link?.service !== 'Spotify') return Promise.resolve('');
+  if (!covers.has(link.open)) {
+    covers.set(link.open, fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(link.open)}`)
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => (data?.thumbnail_url?.startsWith('https://') ? data.thumbnail_url : ''))
+      .catch(() => ''));
+  }
+  return covers.get(link.open);
+}
+
+// 中文字寬約 1em，英數約 0.7em；用來讓長名稱不超出畫面
+const widthOf = text => [...text].reduce((sum, ch) => sum + (ch.charCodeAt(0) > 0x2e80 ? 1.05 : 0.75), 0.4);
+
+function openPoster(item) {
+  posterKey = keyOf(item);
+  posterState = '';
+  drawPoster();
+  if (!poster.open) poster.showModal();
+}
+
+function drawPoster() {
+  const item = shown.find(entry => keyOf(entry) === posterKey) ?? items.find(entry => keyOf(entry) === posterKey);
+  if (!item) { if (poster.open) poster.close(); return; }
+  const owned = Boolean(user && item.user_id === user.id);
+  if (posterState === `${posterKey}|${owned}`) return;   // 避免重畫時播放器被重置
+  posterState = `${posterKey}|${owned}`;
+
+  const link = linkOf(item);
+  const service = link ? link.service : 'DEMO';
+  const index = Math.max(0, items.indexOf(item));
+  const date = item.created_at ? new Date(item.created_at) : new Date();
+  const stamp = [date.getFullYear() % 100, date.getMonth() + 1, date.getDate()].map(n => String(n).padStart(2, '0'));
+  const hue = 212 + ([...item.title].reduce((sum, ch) => sum * 31 + ch.codePointAt(0), 7) % 360 % 30);
+
+  // 封面：沒有圖片時用藍色圖案代替
+  const art = () => {
+    const node = el('span', { className: 'art' });
+    coverOf(item).then(src => { if (src) node.append(el('img', { src, alt: '' })); });
+    return node;
+  };
+  const span = (className, ...children) => el('span', { className }, ...children);
+
+  const ticker = el('div', { className: 'ticker', ariaHidden: 'true' },
+    ...Array.from({ length: 8 }, (_, i) => span('', i % 2 ? item.title : `${item.author} PLAYLIST`)));
+
+  const band = el('div', { className: 'band' },
+    el('h2', {}, el('span', { textContent: item.title })),
+    span('meta-a', '+82'),
+    span('meta-b', `${index + 1} of ${items.length}`),
+    span('meta-c', `PLS${stamp.join('')}`),
+    span('meta-d', 'PLAYLIST', el('br'), stamp.join('')),
+    span('ver', `${service} Ver.`));
+
+  const foot = el('div', { className: 'foot' },
+    art(),
+    el('p', { textContent: item.note || '這張歌單沒有留下介紹，按下播放自己聽聽看。' }),
+    span('badge', el('b', { textContent: stamp.join('-') }), el('strong', { textContent: 'PL/ST' }), el('small', { textContent: 'DIGITAL AUDIO' })));
+
+  const close = el('button', { type: 'button', className: 'close', textContent: '✕ 關閉' });
+  close.onclick = () => poster.close();
+  const links = el('div', { className: 'links' });
+  const player = el('div', { className: 'player' });
+  if (link) {
+    // 播放器一打開就固定顯示在中間
+    player.append(el('iframe', { src: link.embed, title: item.title, allow: 'encrypted-media; fullscreen' }));
+    links.append(el('a', { className: 'open', href: link.open, target: '_blank', rel: 'noopener', textContent: `在 ${link.service} 開啟 ↗` }));
+  }
+  if (owned) {
+    const remove = el('button', { type: 'button', textContent: '刪除' });
+    remove.onclick = () => removeItem(item);
+    links.append(remove);
+  }
+  links.append(close);
+
+  poster.style.setProperty('--hue', hue);
+  poster.replaceChildren(ticker, el('div', { className: 'listen' }, player, art()), band, foot, links);
+  poster.scrollTop = 0;
+}
+
+poster.addEventListener('close', () => { posterKey = null; posterState = ''; poster.replaceChildren(); });
+poster.onclick = event => { if (event.target === poster && event.offsetX < 0) poster.close(); };
 
 function render() {
   const query = $('search').value.trim().replace(/^[#＃]/, '').toLowerCase();
@@ -206,63 +347,58 @@ function render() {
   $('empty').textContent = items.length ? '找不到符合的歌單。' : '還沒有歌單，來分享第一個吧。';
   $('crate').hidden = next.length === 0;
 
-  // 歌單清單有變才重做 CD，並盡量停在原本選的那張
   const same = next.length === shown.length && next.every((item, i) => keyOf(item) === keyOf(shown[i]));
   if (!same) {
-    const current = shown[Math.round(target)];
-    const keep = current ? next.findIndex(item => keyOf(item) === keyOf(current)) : -1;
     shown = next;
-    discs = shown.map(makeDisc);
-    stage.replaceChildren(...discs);
-    target = pos = keep >= 0 ? keep : 0;
-    infoKey = '';
+    hover = -1;
+    if (openIndex() < 0) openKey = null;
+    pos = target = clamp(openKey ? openIndex() : Math.floor((shown.length - 1) / 2));
+    cards = shown.map(makeCard);
+    stage.replaceChildren(...cards);
+    infoKey = 'stale';
+    animate();
   }
   select();
   layout();
+  if (poster.open) drawPoster();
 }
 
-// 滾輪：到頭尾時讓頁面照常捲動
-let wheelTimer = 0;
+// 滾輪：連續捲動，到頭尾時讓頁面照常捲動
 stage.addEventListener('wheel', event => {
-  const next = clamp(target + event.deltaY / 120);
-  if (next === target) return;
+  const step = event.deltaY / 90;
+  if (clamp(target + step) === target) return;
   event.preventDefault();
-  target = next;
-  select();
-  animate();
-  clearTimeout(wheelTimer);
-  wheelTimer = setTimeout(() => go(Math.round(target)), 140);
+  move(step);
+  snap();
 }, { passive: false });
 
 // 拖曳或手指滑動
 let drag = null;
 let dragged = false;
-stage.onpointerdown = event => { drag = { y: event.clientY, from: pos, moved: false }; dragged = false; };
+stage.onpointerdown = event => { drag = { y: event.clientY, from: target, moved: false }; dragged = false; };
 stage.onpointermove = event => {
   if (!drag) return;
   const dy = event.clientY - drag.y;
   if (!drag.moved && Math.abs(dy) < 6) return;
   if (!drag.moved) stage.setPointerCapture(event.pointerId);
   drag.moved = dragged = true;
-  target = clamp(drag.from - dy / 70);
-  select();
-  animate();
+  move(clamp(drag.from - dy / 50) - target);
 };
 stage.onpointerup = stage.onpointercancel = () => {
-  if (drag?.moved) go(Math.round(target));
+  if (drag?.moved) snap(0);
   drag = null;
 };
 stage.addEventListener('click', event => { if (dragged) { event.stopPropagation(); dragged = false; } }, true);
 
 $('crate').onkeydown = event => {
-  const step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
+  if (event.key === 'Escape' && openKey) return toggle(openIndex());
+  const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
   if (!step) return;
   event.preventDefault();
-  go(Math.round(target) + step);
-  discs[Math.round(target)]?.focus({ preventScroll: true });
+  move(Math.round(target) + step - target);
+  cards[Math.round(target)]?.focus({ preventScroll: true });
 };
-$('prev').onclick = () => go(Math.round(target) - 1);
-$('next').onclick = () => go(Math.round(target) + 1);
+window.addEventListener('resize', () => layout(true));
 
 const showStatus = text => { $('status').textContent = text; };
 
@@ -353,7 +489,7 @@ form.onsubmit = async event => {
   form.reset();
   $('dialog').close();
   render();
-  go(0);   // 剛分享的排在最上面
+  if (shown.length) openPoster(shown[0]);   // 打開剛分享的那張
 };
 
 render();

@@ -1,158 +1,275 @@
-/* 之後要改美術風格，先改這裡的變數 */
+/* 顏色和字型改這裡 */
 :root {
-  --bg: #fff;
-  --fg: #111;
-  --muted: #6b6b6b;
-  --line: #ddd;
-  --radius: 4px;
+  --blue: #042dbe;
+  --navy: #112a82;
+  --ink: #05060c;
+  --fg: #0b1030;
+  --muted: #5b6489;
+  --line: rgb(4 45 190 / .25);
+  --display: "Taipei Sans TC", "PingFang TC", sans-serif;
+  --mono: "Taipei Sans TC", "PingFang TC", sans-serif;
 }
 
 * { box-sizing: border-box; }
+html { scroll-behavior: smooth; background: #fff; }
 
 body {
   margin: 0;
-  background: var(--bg);
   color: var(--fg);
-  font: 16px/1.6 system-ui, -apple-system, "PingFang TC", sans-serif;
+  background: #fff;
+  font: 16px/1.6 var(--display);
 }
-
-header, main { max-width: 1000px; margin: 0 auto; padding: 0 20px; }
-
 header {
+  position: sticky;
+  top: 0;
+  z-index: 1500;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-top: 32px;
-  padding-bottom: 20px;
+  padding: 16px clamp(16px, 4vw, 40px);
+  background: #fff;
 }
+h1, h2, .sticker, .strip b, .big { font-family: var(--display); font-weight: 700; }
+h1 { margin: 0; font-size: 1.5rem; line-height: 1.1; letter-spacing: .08em; }
+h1 small { display: block; font: 700 .65rem var(--mono); letter-spacing: .2em; }
+h2 { margin: 0; font-size: 1.3rem; }
 
-h1 { margin: 0; font-size: 1.5rem; letter-spacing: .1em; }
-h2 { margin: 0; font-size: 1.15rem; }
+main { max-width: 1180px; margin: 0 auto; padding: 72px 20px 40px; scroll-margin-top: 60px; }
+.kicker { margin: 0; font: 700 .95rem var(--mono); }
+.section-title { margin: 0 0 20px; font-size: clamp(1.5rem, 3vw, 2rem); }
 
+/* ───── 首屏 ───── */
+.hero {
+  background: linear-gradient(#216bd1, #5ca1ed 45%, #b3d9f7);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 16px;
+  min-height: calc(100svh - 74px);
+  padding: 40px 16px 24px;
+  overflow: hidden;
+  text-align: center;
+}
+.vinyl, .disc {
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, var(--ink) 0 3%, #fff 3.5% 8%, var(--blue) 8.5% 30%, transparent 30.5%),
+    conic-gradient(from 30deg, transparent, rgb(255 255 255 / .28) 30deg, transparent 75deg 180deg, rgb(255 255 255 / .2) 210deg, transparent 255deg),
+    repeating-radial-gradient(circle, #0b0b0d 0 2px, #232327 2px 3px);
+}
+/* 首屏的 CD（由 cd.js 用 WebGL 繪製） */
+#cd {
+  /* 盤面約占畫布 93%，畫布放到 670px 時，CD 就和原本的黑膠（620px）一樣大 */
+  position: absolute;
+  top: calc(6% - 24px);
+  left: 50%;
+  translate: -50% 0;
+  width: min(670px, 99vw);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 34px 28px rgb(25 28 36 / .32)) drop-shadow(0 6px 8px rgb(25 28 36 / .22));
+}
+.marquee {
+  overflow: hidden;
+  white-space: nowrap;
+  color: #fff;
+  background: var(--blue);
+  font: 700 clamp(1.1rem, 3vw, 1.8rem) var(--mono);
+
+  align-self: stretch;
+  flex: none;
+  margin: 0 -16px -24px;
+}
+.marquee > div { display: inline-flex; animation: slide 22s linear infinite; }
+@keyframes slide { to { transform: translateX(-50%); } }
+.headline {
+  position: relative;
+  margin: 0;
+  font: 700 clamp(1.8rem, 5vw, 3.75rem)/1.2 var(--display);
+  color: var(--blue);
+  text-shadow: 0 0 18px #fff, 0 0 6px #fff;
+}
+.lead { position: relative; margin: 0; }
+.scroll-hint { position: relative; align-self: flex-end; color: var(--fg); font: 700 .9rem var(--mono); text-decoration: none; }
+
+/* ───── 控制項：直角白框 ───── */
 button, input, textarea { font: inherit; color: inherit; }
-
 button {
-  padding: 6px 14px;
+  padding: 8px 18px;
   border: 1px solid var(--fg);
-  border-radius: var(--radius);
-  background: var(--bg);
+  border-radius: 0;
+  background: transparent;
   cursor: pointer;
 }
-
-button.solid, button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
-
-input, textarea {
-  width: 100%;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--bg);
-}
-
-:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+button:not(.album):hover, button.solid, button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+input, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 0; background: #fff; }
+::placeholder { color: var(--muted); }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
 
 #tag-bar, .tags { display: flex; flex-wrap: wrap; gap: 8px; }
 #tag-bar { margin: 14px 0 8px; }
 #tag-bar button, .tags button { padding: 2px 10px; font-size: .875rem; }
 
 #info p { margin: 6px 0; }
-.meta { color: var(--muted); font-size: .875rem; }
+.meta { color: var(--muted); font: .8rem var(--mono); }
 .tags { margin: 10px 0; }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .links a { color: inherit; font-size: .875rem; }
-
-iframe { width: 100%; height: 352px; margin-top: 12px; border: 0; border-radius: var(--radius); }
-
+iframe { width: 100%; height: 352px; margin-top: 12px; border: 0; }
 #status { margin: 10px 0 0; font-size: .875rem; font-weight: 600; }
 #status:empty { display: none; }
-
 #empty { color: var(--muted); }
 
-/* ───── CD 堆疊 ───── */
-#crate { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+/* ───── 專輯堆疊 ───── */
+#crate { display: grid; grid-template-columns: 200px minmax(0, 1fr) 200px; gap: 24px; align-items: center; }
 #crate[hidden] { display: none; }
+#crate { position: relative; border: 1px solid var(--line); padding: 0 20px; }
+.side { display: grid; gap: 4px; font: .8rem var(--mono); }
+#counter { color: var(--muted); }
 #stage {
-  --cd: min(300px, 62vw);
+  --card: min(420px, 72vw);
   position: relative;
-  height: clamp(420px, 68vh, 640px);
+  height: clamp(720px, 88vh, 860px);
   overflow: hidden;
   touch-action: none;
   user-select: none;
-  cursor: grab;
 }
-#stage:active { cursor: grabbing; }
 
-button.cd {
+button.album {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: var(--cd);
-  height: var(--cd);
+  width: var(--card);
+  height: var(--card);
   padding: 0;
   border: 0;
-  border-radius: 50%;
   background: none;
-  filter: drop-shadow(0 10px 10px rgb(0 0 0 / .28));
+  text-align: left;
 }
-button.cd:focus-visible { outline: 2px solid var(--fg); outline-offset: 6px; }
-
-/* 中心挖洞的圓盤 */
-.face {
+.cover {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   overflow: hidden;
-  border-radius: 50%;
-  background: repeating-radial-gradient(circle, #222 0 2px, #2d2d2d 2px 4px);
-  -webkit-mask: radial-gradient(circle closest-side, transparent 13%, #000 13.5%);
-  mask: radial-gradient(circle closest-side, transparent 13%, #000 13.5%);
-}
-.face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); transition: filter .4s; }
-.cd.active img { filter: none; }
-/* 反光和內圈 */
-.face::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle closest-side, transparent 13%, rgb(255 255 255 / .85) 13.5% 20%, rgb(255 255 255 / .35) 20.5% 25%, transparent 25.5%),
-    conic-gradient(from 20deg, transparent, rgb(255 255 255 / .35) 40deg, transparent 90deg, transparent 180deg, rgb(255 255 255 / .28) 220deg, transparent 270deg);
-  box-shadow: inset 0 0 0 2px rgb(255 255 255 / .5);
-}
-.label {
-  position: absolute;
-  top: 14%;
-  left: 12%;
-  right: 12%;
-  overflow: hidden;
+  border-radius: 2px;
   color: #fff;
-  font-size: 1rem;
-  letter-spacing: .1em;
-  text-align: center;
+  box-shadow: 0 -5px 16px rgb(0 0 0 / .22), inset 0 0 0 1px rgb(255 255 255 / .18);
+}
+.style-0 .cover {
+  background:
+    radial-gradient(circle at 68% 62%, #eef1fc 0 22%, transparent 22.5%),
+    linear-gradient(160deg, hsl(var(--hue) 90% 20%), hsl(var(--hue) 92% 40%));
+}
+.style-1 .cover { background: repeating-radial-gradient(circle at 20% 110%, hsl(var(--hue) 90% 38%) 0 26px, var(--ink) 26px 52px); }
+.style-2 .cover { background: linear-gradient(180deg, var(--ink) 0 45%, hsl(var(--hue) 45% 85%) 45% 68%, hsl(var(--hue) 92% 38%) 68%); }
+.style-3 .cover { background: repeating-linear-gradient(90deg, #0b0c14 0 22px, hsl(var(--hue) 85% 30%) 22px 30px); }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* 堆疊時只露出上緣，名稱壓在封面上方 */
+.strip {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  padding: 10px 14px 28px;
   white-space: nowrap;
-  text-overflow: ellipsis;
+  background: linear-gradient(rgb(0 0 0 / .65), transparent);
+  text-shadow: 0 1px 3px rgb(0 0 0 / .5);
 }
-.face img ~ .label { display: none; }
+.strip b, .strip small { overflow: hidden; text-overflow: ellipsis; }
+.strip b { font-size: 1.25rem; line-height: 1.3; letter-spacing: .04em; }
+.strip small { font-size: .75rem; opacity: .85; }
+.big { position: relative; z-index: 1; padding: 14px; font-size: .9rem; text-shadow: 0 1px 3px rgb(0 0 0 / .6); }
 
-.cd.active .face { animation: spin 14s linear infinite; }
-.cd.playing .face { animation-duration: 3s; }
+/* 打開時從封套滑出的 CD */
+.disc {
+  position: absolute;
+  top: 4%;
+  left: 4%;
+  width: 92%;
+  aspect-ratio: 1;
+  opacity: 0;
+  transition: translate .5s ease, opacity .3s;
+}
+.album.open .disc { translate: 0 -46%; opacity: 1; animation: spin 8s linear infinite; }
+.album.playing .disc { animation-duration: 2s; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .cd .face { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .album .disc { animation: none !important; transition: none; } }
 
-.stepper { display: flex; justify-content: center; align-items: center; gap: 16px; font-variant-numeric: tabular-nums; }
-.stepper button:disabled { opacity: .25; cursor: default; }
-
-@media (max-width: 700px) {
-  #crate { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-bottom: 32px; }
-  #stage { --cd: min(240px, 62vw); height: 440px; }
+@media (max-width: 800px) {
+  #crate { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px 12px 32px; }
+  .side { display: flex; justify-content: space-between; }
+  #stage { --card: min(290px, 74vw); height: 580px; }
 }
+
+/* ───── 海報（專輯發行版面） ───── */
+#poster {
+  --green: #86f53c;
+  width: min(740px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #0b0b0b;
+  background: #fff;
+  container-type: inline-size;
+}
+#poster::backdrop { background: rgb(0 0 0 / .8); }
+.ticker { display: flex; justify-content: space-between; gap: 6cqw; overflow: hidden; padding: .9cqw 0; background: var(--green); font-size: 1.3cqw; font-weight: 700; white-space: nowrap; }
+
+.art { position: relative; display: block; overflow: hidden; background: radial-gradient(circle at 68% 62%, #eef1fc 0 22%, transparent 22.5%), linear-gradient(160deg, hsl(var(--hue) 90% 20%), hsl(var(--hue) 92% 45%)); }
+.art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* 白底，中間只放播放器；收起或沒有連結時改放封面 */
+.listen { display: grid; justify-items: center; padding: 24px 16px; background: #fff; }
+.listen > .art { width: min(352px, 100%); aspect-ratio: 1; }
+#poster .player { width: min(440px, 100%); }
+#poster .player:empty { display: none; }
+#poster .player:not(:empty) + .art { display: none; }
+
+/* 綠色資訊帶 */
+.band { display: grid; grid-template-columns: 1.5fr .5fr .5fr .7fr .6fr; align-items: start; gap: 0 1.4cqw; padding: 1.4cqw 1.6cqw 1.6cqw; background: var(--green); }
+.band h2 { grid-column: 1; grid-row: 1 / 3; display: grid; min-width: 0; font-size: 4.4cqw; line-height: 1.15; }
+.band h2 span { overflow-wrap: anywhere; }
+.band > span { font-size: 1.4cqw; font-weight: 700; line-height: 1.3; }
+.band > .meta-d { text-align: right; }
+.band > .ver { grid-column: 2 / -1; grid-row: 2; align-self: end; text-align: right; font-size: 2.8cqw; }
+
+/* 底部 */
+.foot { display: grid; grid-template-columns: 15cqw minmax(0, 1fr) 11cqw; gap: 1.4cqw; align-items: center; padding: 1.4cqw 1.6cqw; }
+.foot .art { aspect-ratio: 1; }
+.foot p { margin: 0; padding: 1cqw 1.2cqw; border: 1.5px solid #111; font-size: 1.6cqw; line-height: 1.5; overflow-wrap: anywhere; }
+.badge { display: grid; justify-items: center; line-height: 1.2; }
+.badge b { border: 1px solid #111; padding: 0 .6cqw; font-size: 1.1cqw; }
+.badge strong { font-size: 2.6cqw; }
+.badge small { font-size: 1cqw; font-weight: 700; }
+
+#poster .links { padding: 12px 16px 16px; border-top: 6px solid var(--green); }
+#poster .player iframe { display: block; margin: 0; height: 352px; border-radius: 12px; }
+@media (max-width: 560px) { #poster .player iframe { height: 200px; } }
+#poster button { border-color: #111; }
+#poster button:hover, #poster button.solid { background: #111; border-color: #111; color: #fff; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+/* 小螢幕放大最小的字 */
+@media (max-width: 560px) {
+  .ticker { font-size: 9px; }
+  .band > span { font-size: 9px; }
+  .foot { grid-template-columns: minmax(0, 1fr) auto; }
+  .foot > .art { display: none; }
+  .foot p { font-size: 12px; }
+}
+
+footer { display: flex; justify-content: space-between; padding: 40px clamp(16px, 4vw, 40px); font: 700 .8rem var(--mono); }
 
 dialog {
   width: min(440px, calc(100% - 32px));
   padding: 24px;
   border: 1px solid var(--fg);
-  border-radius: var(--radius);
-  background: var(--bg);
+  border-radius: 0;
+  background: #fff;
   color: var(--fg);
 }
 dialog::backdrop { background: rgb(0 0 0 / .5); }
@@ -162,3 +279,174 @@ label { display: grid; gap: 4px; font-size: .875rem; }
 #error { margin: 0; font-size: .875rem; font-weight: 600; }
 #error:empty { display: none; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .marquee > div { animation: none; }
+}
+
+/* ───── 分享視窗（舞蹈節海報風） ───── */
+#dialog {
+  width: min(560px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 14px;
+  border: 0;
+  border-radius: 14px;
+  background: #ffff00;
+  color: #000;
+}
+#dialog form { gap: 12px; }
+.pills { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+#dialog .pills > * { margin: 0; padding: 6px 12px; border: 2px solid #000; border-radius: 99px; background: #fff; color: #000; font-weight: 700; text-align: center; }
+.hero-share { position: relative; display: block; margin: 0; padding: 6px 0 4px; border: 0; background: none; backdrop-filter: none; }
+.hero-share h2 {
+  margin: 0;
+  font: italic 400 clamp(1.85rem, 9vw, 3.6rem)/1.2 "DM Serif Display", var(--display);
+  text-align: center;
+  white-space: nowrap;
+  letter-spacing: -.02em;
+  color: #fa4303;
+  -webkit-text-stroke: .16em #fff;
+  paint-order: stroke fill;
+}
+.burst {
+  position: absolute;
+  top: -4px;
+  right: -2px;
+  display: grid;
+  place-content: center;
+  width: 108px;
+  aspect-ratio: 1;
+  margin: 0;
+  background: #fff;
+  font-size: .95rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  rotate: 10deg;
+  clip-path: polygon(50.0% 0.0%, 58.7% 12.0%, 71.7% 5.0%, 74.3% 19.5%, 89.1% 18.8%, 85.1% 33.1%, 98.7% 38.9%, 89.0% 50.0%, 98.7% 61.1%, 85.1% 66.9%, 89.1% 81.2%, 74.3% 80.5%, 71.7% 95.0%, 58.7% 88.0%, 50.0% 100.0%, 41.3% 88.0%, 28.3% 95.0%, 25.7% 80.5%, 10.9% 81.2%, 14.9% 66.9%, 1.3% 61.1%, 11.0% 50.0%, 1.3% 38.9%, 14.9% 33.1%, 10.9% 18.8%, 25.7% 19.5%, 28.3% 5.0%, 41.3% 12.0%);
+}
+#dialog label { gap: 4px; font-weight: 700; }
+#dialog input, #dialog textarea { padding: 9px 18px; border: 2px solid #000; border-radius: 99px; background: #fff; font-weight: 400; }
+#dialog textarea { border-radius: 22px; }
+#dialog input:focus-visible, #dialog textarea:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+#error { justify-self: start; padding: 4px 14px; border-radius: 99px; background: #000; color: #fff; }
+#dialog .actions button { width: 100%; padding: 10px; border: 2px solid #000; border-radius: 99px; background: #000; color: #fff; font-size: 1.15rem; font-weight: 700; }
+#dialog .pills button:hover, #dialog .actions button:hover { background: #fff; border-color: #000; color: #000; }
+#dialog .pills button:hover { background: #000; color: #fff; }
+
+/* ───── 搜尋和標籤（同分享視窗風格） ───── */
+.finder { margin-bottom: 18px; padding: 14px; border-radius: 14px; background: #000; }
+.finder #search { padding: 11px 22px; border: 2px solid #000; border-radius: 99px; background: #fff; color: #000; }
+.finder #search:focus-visible { outline: 3px solid #ffff00; outline-offset: 2px; }
+.finder #tag-bar { margin: 10px 0 0; gap: 6px; }
+.finder #tag-bar:empty { display: none; }
+.finder #tag-bar button { padding: 4px 16px; border: 2px solid #000; border-radius: 99px; background: #fff; color: #000; font-size: .95rem; font-weight: 700; }
+.finder #tag-bar button:hover, .finder #tag-bar button[aria-pressed="true"] { background: #ffff00; border-color: #ffff00; color: #000; }
+
+/* ───── 首屏天空 ───── */
+#sky { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* 其他內容疊在天空之上 */
+.hero > .scroll-hint, .hero > .marquee { position: relative; }
+.hero .headline { color: #fff; text-shadow: 0 2px 4px rgb(6 40 100 / .45), 0 4px 28px rgb(6 40 100 / .55); }
+.hero .lead, .hero .scroll-hint { color: #fff; font-weight: 700; text-shadow: 0 1px 3px rgb(6 40 100 / .75), 0 0 14px rgb(6 40 100 / .5); }
+
+/* ───── 霧面頂端列：藍天延伸到它後面 ───── */
+:root { --header: 74px; }
+body > header {
+  box-sizing: border-box;
+  height: var(--header);
+  background: rgb(255 255 255 / .45);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+  border-bottom: 1px solid rgb(255 255 255 / .5);
+}
+.hero { margin-top: calc(var(--header) * -1); min-height: 100svh; padding-top: calc(var(--header) + 40px); }
+#cd { top: calc(var(--header) + 6% - 24px); }
+
+/* 右上角「分享歌單」圓角 */
+#open-form { border-radius: 99px; }
+
+/* CoolJam Logo：原圖不改，只用版面裁掉四周透明留白 */
+:is(h1, footer) .logo { --lh: 60px; display: block; overflow: hidden; height: var(--lh); width: calc(var(--lh) * 1642 / 370); }
+:is(h1, footer) .logo img {
+  display: block; max-width: none; height: auto;
+  width: calc(var(--lh) * 2000 / 370);
+  margin: calc(var(--lh) * -308 / 370) 0 0 calc(var(--lh) * -132 / 370);
+}
+@media (max-width: 560px) { :is(h1, footer) .logo { --lh: 45px; } }
+
+/* 手機上讓星形貼紙縮小，避免壓到標題 */
+@media (max-width: 560px) { #dialog .burst { scale: .75; transform-origin: top right; translate: 6px -6px; } }
+
+/* ───── 專輯架草地背景 ───── */
+#crate { background: #6c9a38; border-color: #5c8a30; }
+#grass { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#crate > div { position: relative; }
+#crate .side, #crate #info, #crate #info *, #crate #counter { color: #fff; font-weight: 700; text-shadow: 0 1px 3px rgb(0 0 0 / .7), 0 0 10px rgb(0 0 0 / .45); }
+
+/* 天空上緣的跑馬燈，緊貼在頂端列下面 */
+.hero > .marquee.top { position: absolute; top: var(--header); left: 0; right: 0; margin: 0; }
+
+/* CD 與大標題靠在一起，整組垂直置中；捲動提示和跑馬燈留在底部 */
+.hero > #cd {
+  position: relative; top: 0; left: 0; translate: none; flex: none;
+  width: min(670px, 99vw, calc(100svh - 230px));
+  min-width: min(340px, 99vw);
+  margin: auto 0 -8px;
+}
+.hero > .headline, .hero > .lead { z-index: 1; }
+.hero > .scroll-hint { margin-top: auto; }
+
+/* 頁尾：藍底讓原版 Logo 的白字完整顯示 */
+footer { flex-wrap: wrap; align-items: center; gap: 16px; background: var(--blue); color: #fff; }
+
+/* 草地框圓角 */
+#crate { border-radius: 24px; overflow: hidden; isolation: isolate; }
+
+/* 統一圓角：搜尋區、草地框、分享視窗、歌單視窗 */
+:root { --radius: 24px; }
+.finder, #crate, #dialog, #poster { border-radius: var(--radius); }
+/* 視窗裡的按鍵也跟著圓 */
+#poster .links button { border-radius: 99px; }
+
+/* 關閉鍵固定在右下角 */
+#poster .links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+#poster .links .close { margin-left: auto; }
+
+/* 分享視窗只留一顆小的關閉鍵，靠右上 */
+.pills { display: flex; justify-content: flex-end; }
+#dialog .pills > * { padding: 6px 18px; font-size: 1rem; }
+
+/* 右上角分享鍵：白底、紅框、黑色粗字 */
+#open-form { background: #fff; border: 3px solid #fb0007; color: #000; font-weight: 700; }
+#open-form:hover { background: #fb0007; border-color: #fb0007; color: #fff; }
+
+/* 區塊大標加粗：字型最粗只到 700，再用同色描邊補厚 */
+h2.section-title { -webkit-text-stroke: .035em currentColor; }
+
+/* 滑鼠音符 */
+.cursor-note { position: fixed; z-index: 3000; pointer-events: none; font-weight: 700; line-height: 1; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 1px 4px rgb(0 0 0 / .35); }
+
+/* 播放器貼齊視窗，只留一圈細白邊 */
+.listen:has(.player:not(:empty)) { padding: 12px; }
+#poster .player { width: 100%; }
+#poster .player iframe { width: 100%; height: clamp(360px, 62vh, 560px); border-radius: 12px; }
+/* 「在 Spotify 開啟」做成和關閉一樣的按鍵 */
+#poster .links a.open { padding: 8px 18px; border: 1px solid #111; border-radius: 99px; color: #111; text-decoration: none; line-height: inherit; }
+#poster .links a.open:hover { background: #111; color: #fff; }
+
+/* 草地左上角的歌單數量：資料夾圖示＋白框膠囊 */
+#crate .side { display: flex; align-self: start; justify-content: flex-start; align-items: center; gap: 10px; margin-top: 44px; padding-left: 34px; }
+.count-icon { flex: none; display: block; overflow: hidden; --s: 40px; width: var(--s); height: var(--s); filter: drop-shadow(0 1px 3px rgb(0 0 0 / .45)); }
+.count-icon img { display: block; max-width: none; height: auto; width: calc(var(--s) * 2000 / 530); margin: calc(var(--s) * -611 / 530) 0 0 calc(var(--s) * -738 / 530); }
+.count { padding: 1px 16px; border: 2px solid #fff; border-radius: 99px; color: #fff; font: 700 1.25rem/1.5 var(--display); letter-spacing: .04em; white-space: nowrap; text-shadow: 0 1px 3px rgb(0 0 0 / .55); box-shadow: 0 1px 4px rgb(0 0 0 / .25); }
+#crate .count #counter { color: inherit; }
+#crate #info { visibility: hidden; }   /* 拿掉右側白字，欄位保留讓專輯維持置中 */
+@media (max-width: 800px) {
+  #crate .side { margin-top: 8px; padding-left: 8px; }
+  #crate #info { display: none; }
+  .count-icon { --s: 30px; }
+  .count { font-size: 1rem; }
+}

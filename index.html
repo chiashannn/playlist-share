@@ -4,35 +4,66 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>歌單分享</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@vp-tw/cjk-web-fonts-taipei-sans-tc@0.0.1/dist/index.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@1&display=swap">
+  <link rel="stylesheet" href="style.css?v=66">
 </head>
 <body>
   <header>
-    <h1>歌單分享</h1>
-    <button id="open-form" class="solid" type="button">＋ 分享歌單</button>
+    <h1><a class="logo" href="#top" aria-label="回到首頁"><img src="logo.webp" width="2000" height="1124" alt="CoolJam – Drop your jam ! :D"></a></h1>
+    <button id="open-form" type="button">＋ 分享歌單</button>
   </header>
 
-  <main>
-    <input id="search" type="search" placeholder="搜尋歌單名稱、分享者或 #標籤" aria-label="搜尋">
-    <p id="status" role="status"></p>
-    <nav id="tag-bar" aria-label="標籤篩選"></nav>
-    <section id="crate" aria-label="歌單 CD 架" hidden>
-      <div class="picker">
-        <div id="stage"></div>
-        <div class="stepper">
-          <button id="prev" type="button" aria-label="上一張">↑</button>
-          <span id="counter" aria-live="polite"></span>
-          <button id="next" type="button" aria-label="下一張">↓</button>
-        </div>
+  <section class="hero">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <div class="marquee top" aria-hidden="true">
+      <div>
+        <span>SHARE ✦ LISTEN ✦ REPEAT ✦&nbsp;</span><span>SHARE ✦ LISTEN ✦ REPEAT ✦&nbsp;</span><span>SHARE ✦ LISTEN ✦ REPEAT ✦&nbsp;</span><span>SHARE ✦ LISTEN ✦ REPEAT ✦&nbsp;</span>
       </div>
+    </div>
+    <canvas id="cd" aria-hidden="true"></canvas>
+    <p class="headline">很高興JAM到你！！</p>
+    <p class="lead">把你開車、獨處、難過時聽的歌單，放上唱片架。</p>
+    <a class="scroll-hint" href="#browse">///SCROLL to EXPLORE</a>
+    <div class="marquee" aria-hidden="true">
+      <div>
+        <span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span><span>很高興JAM到你 ✦&nbsp;</span>
+      </div>
+    </div>
+  </section>
+
+  <main id="browse">
+    <h2 class="section-title">DJ drop your jam!!!</h2>
+    <div class="finder">
+      <input id="search" type="search" placeholder="搜尋歌單名稱、分享者或 #標籤" aria-label="搜尋">
+      <nav id="tag-bar" aria-label="標籤篩選"></nav>
+    </div>
+    <p id="status" role="status"></p>
+    <section id="crate" aria-label="專輯架" hidden>
+      <canvas id="grass" aria-hidden="true"></canvas>
+      <div class="side">
+        <span class="count-icon" aria-hidden="true"><img src="playlist-icon.webp" width="2000" height="1925" alt=""></span>
+        <span class="count">PLAYLIST: <span id="counter" aria-live="polite"></span></span>
+        <span id="filter-name" hidden></span>
+      </div>
+      <div id="stage"></div>
       <div id="info"></div>
     </section>
     <p id="empty" hidden>找不到符合的歌單。</p>
   </main>
 
-  <dialog id="dialog">
+  <footer><a class="logo" href="#top" aria-label="回到首頁"><img src="logo.webp" width="2000" height="1124" alt="CoolJam – Drop your jam ! :D"></a><span>© 2026 CoolJam</span></footer>
+
+  <dialog id="poster" aria-label="歌單內容"></dialog>
+
+  <dialog id="dialog" aria-label="分享歌單">
     <form id="form" novalidate>
-      <h2>分享歌單</h2>
+      <div class="pills">
+        <button type="button" id="cancel">✕ 關閉</button>
+      </div>
+      <header class="hero-share">
+        <h2 aria-label="分享歌單">share your playlist!</h2>
+      </header>
       <label>歌單連結（Spotify 或 YouTube Music）
         <input name="url" type="url" placeholder="https://open.spotify.com/playlist/…" required>
       </label>
@@ -42,22 +73,25 @@
       <label>你的暱稱
         <input name="author" maxlength="20" required>
       </label>
-      <label>一句話介紹（選填）
+      <label>留下一句話（選填）
         <textarea name="note" maxlength="120" rows="2"></textarea>
       </label>
       <label>標籤（用空格或逗號分開）
-        <input name="tags" placeholder="適合開車聽 一個人 難過的時候">
+        <input name="tags" placeholder="chill 野餐 超嗨 派對">
       </label>
       <p id="error" role="alert"></p>
       <div class="actions">
-        <button type="button" id="cancel">取消</button>
-        <button type="submit" class="solid">分享</button>
+        <button type="submit" class="solid">分享出去 →</button>
       </div>
     </form>
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=32"></script>
+  <script src="sky.js?v=33"></script>
+  <script src="cd.js?v=40"></script>
+  <script src="grass.js?v=6"></script>
+  <script src="notes.js?v=3"></script>
 </body>
 </html>
