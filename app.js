@@ -336,13 +336,33 @@ function drawPoster() {
 poster.addEventListener('close', () => { posterKey = null; posterState = ''; poster.replaceChildren(); });
 poster.onclick = event => { if (event.target === poster && event.offsetX < 0) poster.close(); };
 
+// 標籤列：只顯示最常用的 TAG_LIMIT 個（依使用次數排序），其餘收在「更多」裡
+const TAG_LIMIT = 10;
+let tagsOpen = false;
+function renderTagBar() {
+  const counts = new Map();
+  items.forEach(item => item.tags.forEach(tag => counts.set(tag, (counts.get(tag) || 0) + 1)));
+  const sorted = [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a));   // 次數相同維持先出現的在前
+  let visible = tagsOpen ? sorted : sorted.slice(0, TAG_LIMIT);
+  if (activeTag && !visible.includes(activeTag) && counts.has(activeTag)) visible = [...visible, activeTag];   // 選到的標籤一定要看得到
+  const buttons = visible.map(tagButton);
+  const hidden = sorted.length - TAG_LIMIT;
+  if (hidden > 0) {
+    const more = el('button', { type: 'button', className: 'more-tags', textContent: tagsOpen ? '收合 ▴' : `更多 ▾ (${hidden})` });
+    more.setAttribute('aria-expanded', String(tagsOpen));
+    more.onclick = () => { tagsOpen = !tagsOpen; renderTagBar(); };
+    buttons.push(more);
+  }
+  $('tag-bar').replaceChildren(...buttons);
+}
+
 function render() {
   const query = $('search').value.trim().replace(/^[#＃]/, '').toLowerCase();
   const next = items.filter(item =>
     (!activeTag || item.tags.includes(activeTag)) &&
     [item.title, item.author, ...item.tags].join(' ').toLowerCase().includes(query));
 
-  $('tag-bar').replaceChildren(...[...new Set(items.flatMap(item => item.tags))].map(tagButton));
+  renderTagBar();
   $('empty').hidden = loading || next.length > 0;
   $('empty').textContent = items.length ? '找不到符合的歌單。' : '還沒有歌單，來分享第一個吧。';
   $('crate').hidden = next.length === 0;
