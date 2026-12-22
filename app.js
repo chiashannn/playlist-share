@@ -18,9 +18,10 @@ function parseLink(raw) {
   if (url.protocol !== 'https:') return null;
 
   if (url.hostname === 'open.spotify.com') {
-    const m = url.pathname.match(/^\/(?:intl-[a-z-]+\/)?(playlist|album)\/([A-Za-z0-9]+)\/?$/);
+    const m = url.pathname.match(/^\/(?:intl-[a-z-]+\/)?(playlist|album|show|episode)\/([A-Za-z0-9]+)\/?$/);
     return m && {
       service: 'Spotify',
+      podcast: m[1] === 'show' || m[1] === 'episode',
       open: `https://open.spotify.com/${m[1]}/${m[2]}`,
       embed: `https://open.spotify.com/embed/${m[1]}/${m[2]}`,
     };
@@ -283,6 +284,7 @@ function drawPoster() {
 
   const link = linkOf(item);
   const service = link ? link.service : 'DEMO';
+  const kind = link?.podcast ? 'PODCAST' : 'PLAYLIST';
   const index = Math.max(0, items.indexOf(item));
   const date = item.created_at ? new Date(item.created_at) : new Date();
   const stamp = [date.getFullYear() % 100, date.getMonth() + 1, date.getDate()].map(n => String(n).padStart(2, '0'));
@@ -297,25 +299,25 @@ function drawPoster() {
   const span = (className, ...children) => el('span', { className }, ...children);
 
   const ticker = el('div', { className: 'ticker', ariaHidden: 'true' },
-    ...Array.from({ length: 8 }, (_, i) => span('', i % 2 ? item.title : `${item.author} PLAYLIST`)));
+    ...Array.from({ length: 8 }, (_, i) => span('', i % 2 ? item.title : `${item.author} ${kind}`)));
 
   const band = el('div', { className: 'band' },
     el('h2', {}, el('span', { textContent: item.title })),
     span('meta-a', '+82'),
     span('meta-b', `${index + 1} of ${items.length}`),
     span('meta-c', `PLS${stamp.join('')}`),
-    span('meta-d', 'PLAYLIST', el('br'), stamp.join('')),
+    span('meta-d', kind, el('br'), stamp.join('')),
     span('ver', `${service} Ver.`));
 
   const foot = el('div', { className: 'foot' },
     art(),
-    el('p', { textContent: item.note || '這張歌單沒有留下介紹，按下播放自己聽聽看。' }),
+    el('p', { textContent: item.note || link?.podcast ? '這個 Podcast 沒有留下介紹，按下播放自己聽聽看。' : '這張歌單沒有留下介紹，按下播放自己聽聽看。' }),
     span('badge', el('b', { textContent: stamp.join('-') }), el('strong', { textContent: 'PL/ST' }), el('small', { textContent: 'DIGITAL AUDIO' })));
 
   const close = el('button', { type: 'button', className: 'close', textContent: '✕ 關閉' });
   close.onclick = () => poster.close();
   const links = el('div', { className: 'links' });
-  const player = el('div', { className: link && link.service !== 'Spotify' ? 'player video' : 'player' });
+  const player = el('div', { className: link?.podcast ? 'player podcast' : link && link.service !== 'Spotify' ? 'player video' : 'player' });
   if (link) {
     // 播放器一打開就固定顯示在中間
     player.append(el('iframe', { src: link.embed, title: item.title, allow: 'encrypted-media; fullscreen' }));
@@ -506,8 +508,8 @@ form.onsubmit = async event => {
   const title = data.title.trim();
   const author = data.author.trim();
 
-  if (!link) return $('error').textContent = '請貼上 Spotify 或 YouTube Music 的歌單完整連結。';
-  if (!title || !author) return $('error').textContent = '請填寫歌單名稱和暱稱。';
+  if (!link) return $('error').textContent = '請貼上 Spotify（歌單、專輯、Podcast）或 YouTube 播放清單的完整連結。';
+  if (!title || !author) return $('error').textContent = '請填寫名稱和暱稱。';
 
   const submit = form.querySelector('[type="submit"]');
   submit.disabled = true;

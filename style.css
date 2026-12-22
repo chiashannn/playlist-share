@@ -572,3 +572,6 @@ h2.section-title { -webkit-text-stroke: .035em currentColor; }
 @media (max-width: 560px) {
   #poster .player:not(.video) iframe { height: 352px; }
 }
+
+/* Spotify Podcast 的卡片比歌單矮，固定 232px 才不會在下面留白 */
+@media (min-width: 561px) { #poster .player.podcast iframe { height: 232px; } }
